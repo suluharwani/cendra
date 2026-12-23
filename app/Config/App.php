@@ -19,6 +19,29 @@ class App extends BaseConfig
     public string $baseURL = 'http://localhost:8080/';
 
     /**
+     * Deteksi baseURL dari request (host + skema) supaya aplikasi jalan di
+     * domain mana pun tanpa ubah konfigurasi. Nilai di .env tetap dipakai
+     * kalau deteksi tidak bisa dilakukan (misal dari CLI).
+     */
+    public function __construct()
+    {
+        parent::__construct();
+
+        $host = $_SERVER['HTTP_HOST'] ?? ($_SERVER['SERVER_NAME'] ?? '');
+        $host = strtolower(trim((string) $host));
+
+        if ($host === '' || is_cli() || preg_match('/^[a-z0-9.\-:\[\]]+$/', $host) !== 1) {
+            return;
+        }
+
+        $https = (! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+            || (($_SERVER['SERVER_PORT'] ?? '') === '443');
+
+        $this->baseURL = ($https ? 'https://' : 'http://') . $host . '/';
+    }
+
+    /**
      * Allowed Hostnames in the Site URL other than the hostname in the baseURL.
      * If you want to accept multiple Hostnames, set this.
      *
